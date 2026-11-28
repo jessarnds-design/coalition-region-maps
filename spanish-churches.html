@@ -753,7 +753,7 @@ const setCar=()=>car.textContent=lg.classList.contains('closed')?'▸':'▾';
 if(window.innerWidth<520||window.innerHeight<520) lg.classList.add('closed'); setCar();
 document.getElementById('lgh').onclick=()=>{lg.classList.toggle('closed');setCar()};
 
-const map=L.map('map',{zoomControl:false,zoomSnap:.25,zoomDelta:.5,scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:false,minZoom:5,maxZoom:17,attributionControl:true});
+const map=L.map('map',{zoomControl:false,zoomSnap:.25,zoomDelta:.5,scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:false,minZoom:5,maxZoom:17,attributionControl:true,fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false});
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
 L.control.zoom({position:'topright'}).addTo(map);
 map.on('click',()=>map.scrollWheelZoom.enable());
@@ -766,7 +766,7 @@ function addMarker(o,html,popup,tip,group){
   const m=L.marker([o.lat,o.lon],{icon:icon(html),title:o.name,riseOnHover:true,zIndexOffset:o.z||0});
   m.bindPopup(popup,{maxWidth:300,autoPanPadding:[24,70]});
   m.bindTooltip(esc(tip||o.name),{direction:'top',offset:[0,-12],className:'nm'});
-  m.addTo(group||map); m._o=o; markers.push(m); return m;
+  m.addTo(group||map); m._o=o; m._trueLatLng=L.latLng(o.lat,o.lon); markers.push(m); return m;
 }
 const link=(u,t)=>u?'<div style="margin-top:6px"><a href="'+esc(safeUrl(u))+'" target="_blank" rel="noopener">'+esc(t||'Church website')+' &rarr;</a></div>':'';
 const pastorLine=p=>'<b>'+(/,|&| and |;/.test(p||'')?'Pastors: ':'Pastor: ')+'</b>'+(p?esc(p):'not listed');
@@ -781,7 +781,7 @@ function cityLine(o){
   return '<span class="sub">'+esc(o.city||'')+(o.city?', '+st:'')+'</span>';
 }
 const views=[];
-function addView(label,pts,maxZoom){if(!pts||!pts.length)return;const b=document.createElement('button');b.textContent=label;b.onclick=()=>map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[24,70],paddingBottomRight:[24,40],maxZoom:maxZoom||12});document.getElementById('views').appendChild(b)}
+function addView(label,pts,maxZoom){if(!pts||!pts.length)return;const b=document.createElement('button');b.textContent=label;b.onclick=()=>map.fitBounds(L.latLngBounds(pts),{animate:false,paddingTopLeft:[24,70],paddingBottomRight:[24,40],maxZoom:maxZoom||12});document.getElementById('views').appendChild(b)}
 const rows=h=>document.getElementById('legrows').insertAdjacentHTML('beforeend',h);
 function addToggle(id,label,checked,on){
   const el=document.createElement('label');el.className='tog';
@@ -789,13 +789,13 @@ function addToggle(id,label,checked,on){
   document.getElementById('togs').appendChild(el);
   el.querySelector('input').onchange=e=>on(e.target.checked);
 }
-const fit=(pts)=>map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[window.innerWidth>=700?30:12,64],paddingBottomRight:[48,window.innerWidth>=700?30:70],maxZoom:10});
+const fit=(pts)=>map.fitBounds(L.latLngBounds(pts),{animate:false,paddingTopLeft:[window.innerWidth>=700?30:12,64],paddingBottomRight:[48,window.innerWidth>=700?30:70],maxZoom:10});
 const upd=document.getElementById('ft');
 
 function churchPopup(c,sent){
   const tags=(sent&&sent.length?'<span class="tag sd">Sending church</span>':'')+(c.spanish==='standalone'?'<span class="tag es">Iglesia en español</span>':c.spanish?'<span class="tag es">Spanish ministry</span>':'');
   const rel=sent&&sent.length?'<div class="rel"><b>Sent:</b> '+sent.map(l=>esc(l.to_name)+' ('+esc(l.to_city)+')').join(', ')+'</div>':'';
-  return '<div class="pop"><h3>'+esc(c.name)+'</h3>'+tags+'<br>'+cityLine(c)+'<br>'+pastorLine(c.pastor)+rel+(c.note?'<div class="sub" style="font-size:12px">'+esc(c.note)+'</div>':'')+link(c.website)+dirs(c)+'</div>';
+  return '<div class="pop"><h3>'+esc(c.name)+'</h3>'+tags+'<br>'+cityLine(c)+'<br>'+(c.address?'<div class="sub">'+esc(c.address)+'</div>':'')+pastorLine(c.pastor)+rel+(c.note?'<div class="sub" style="font-size:12px">'+esc(c.note)+'</div>':'')+link(c.website)+dirs(c)+'</div>';
 }
 function plantPopup(p,l){
   const rel=l?'<div class="rel"><b>Sent by:</b> '+esc(l.from_name)+' ('+esc(l.from_city)+')</div>':'<div class="rel"><b>Sending church:</b> not stated</div>';
@@ -810,6 +810,50 @@ function seminaryPopup(u){
   return '<div class="pop"><h3>'+esc(u.name)+'</h3><span class="tag sm">Seminary</span><br>'+cityLine(u)+(u.host?'<span class="sub"> · at '+esc(u.host)+'</span>':'')+'<br>'+
     (u.address?'<div class="sub">'+esc(u.address)+'</div>':'')+(u.note?'<div class="rel">'+esc(u.note)+'</div>':'')+link(u.website,'Website')+dirs(u)+'</div>';
 }
+
+/* Keep co-located markers visible at every zoom: reset to true coordinates, then
+   spread any set whose icons would overlap (pixel distance) into a deterministic ring.
+   Popups and directions still use the true lat/lng. Sending arrows use the visible positions. */
+const legs=L.layerGroup().addTo(map);
+function separateOverlaps(){
+  const active=markers.filter(m=>m._map);
+  active.forEach(m=>{ if(m._trueLatLng) m.setLatLng(m._trueLatLng); });
+  legs.clearLayers();
+  const n=active.length; if(n<2) return;
+  const s=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'))||18;
+  const thresh=Math.max(36, s*1.8);
+  const MAX_M=350; // only spread pins that share a site, not churches that merely overlap at world zoom
+  const pts=active.map(m=>({m, ll:m._trueLatLng||m.getLatLng(), p:map.latLngToLayerPoint(m._trueLatLng||m.getLatLng())}));
+  const parent=pts.map((_,i)=>i);
+  const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    if(pts[i].p.distanceTo(pts[j].p)<thresh && map.distance(pts[i].ll, pts[j].ll)<MAX_M){
+      const a=find(i),b=find(j); if(a!==b) parent[a]=b;
+    }
+  }
+  const groups={}; pts.forEach((x,i)=>(groups[find(i)]=groups[find(i)]||[]).push(x));
+  const kindOrder={church:0,plant:1,spanish:2,seminary:3};
+  Object.values(groups).forEach(g=>{
+    if(g.length<2) return;
+    g.sort((a,b)=>((kindOrder[a.m._o.kind]||0)-(kindOrder[b.m._o.kind]||0))||String(a.m._o.name).localeCompare(b.m._o.name));
+    const cx=g.reduce((v,x)=>v+x.p.x,0)/g.length, cy=g.reduce((v,x)=>v+x.p.y,0)/g.length;
+    const R=Math.max(28, 18+g.length*6);
+    const start=-Math.PI/2;
+    const center=map.layerPointToLatLng(L.point(cx,cy));
+    g.forEach((x,i)=>{
+      const ang=start+i*2*Math.PI/g.length;
+      const ll=map.layerPointToLatLng(L.point(cx+Math.cos(ang)*R, cy+Math.sin(ang)*R));
+      x.m.setLatLng(ll);
+      L.polyline([center, ll],{color:'#173027',weight:1.4,opacity:.55,interactive:false,className:'lk'}).addTo(legs);
+    });
+  });
+}
+function displayLL(name,city,fallback){
+  const m=markers.find(x=>x._map&&x._o&&x._o.name===name&&x._o.city===city);
+  return m?[m.getLatLng().lat,m.getLatLng().lng]:fallback;
+}
+function refreshOverlaps(){ applySize(); separateOverlaps(); if(typeof drawLinks==='function') drawLinks(); }
+
 
 if(MODE==='plants'){
   const C=DATA.churches,P=DATA.plants,K=DATA.links,S=DATA.spanish||[],U=DATA.seminaries||[];
@@ -876,7 +920,7 @@ if(MODE==='plants'){
   function drawLinks(){
     linkLayer.clearLayers();drawn=[];const z=map.getZoom();
     K.forEach(l=>{
-      const raw=curvePts(l.a,l.b,z);
+      const raw=curvePts(displayLL(l.from_name,l.from_city,l.a),displayLL(l.to_name,l.to_city,l.b),z);
       const pts=trim(raw,sz()*.85,sz()*1.1);
       if(pts.length<2) return;
       const ll=pts.map(p=>map.unproject(p,z));
@@ -903,16 +947,16 @@ if(MODE==='plants'){
   }
   markers.forEach(m=>{m.on('popupopen',()=>{focus=m._o.id;applyHighlight()});m.on('popupclose',()=>{focus=null;applyHighlight()})});
   addToggle('togArr','Show sending-church arrows',true,on=>on?map.addLayer(linkLayer):map.removeLayer(linkLayer));
-  addToggle('togSp','Show Spanish churches',true,on=>{if(on){map.addLayer(spLayer);map.removeLayer(spFallback)}else{map.removeLayer(spLayer);map.addLayer(spFallback)}});
-  addToggle('togSem','Show seminaries',true,on=>on?map.addLayer(semLayer):map.removeLayer(semLayer));
-  map.on('zoomend',()=>{applySize();drawLinks()});
+  addToggle('togSp','Show Spanish churches',true,on=>{if(on){map.addLayer(spLayer);map.removeLayer(spFallback)}else{map.removeLayer(spLayer);map.addLayer(spFallback)} refreshOverlaps()});
+  addToggle('togSem','Show seminaries',true,on=>{on?map.addLayer(semLayer):map.removeLayer(semLayer); refreshOverlaps()});
+  map.on('zoomend',refreshOverlaps);
   const nor=[].concat(C,P,S,U).filter(c=>c.lat>35.5);
   const allPts=nor.map(c=>[c.lat,c.lon]);
   addView('All Northern California',allPts,9);
   addView('Bay Area',[].concat(C,P,S,U).filter(c=>c.lat>36.9&&c.lat<38.5&&c.lon>-122.7&&c.lon<-121.5).map(c=>[c.lat,c.lon]),11);
   addView('Sacramento area',[].concat(C,P,S,U).filter(c=>c.lat>38.3&&c.lat<39.1&&c.lon>-121.7&&c.lon<-120.8).map(c=>[c.lat,c.lon]),11);
   addView('Plants & senders',P.map(p=>[p.lat,p.lon]).concat(K.map(l=>l.a)),9);
-  applySize();fit(allPts);drawLinks();
+  applySize();fit(allPts);separateOverlaps();drawLinks();
 }else{
   const S=DATA.spanish;
   const n1=S.filter(s=>s.kind==='church').length,n2=S.length-n1;
@@ -926,16 +970,19 @@ if(MODE==='plants'){
     addMarker(Object.assign({z:200},s),
       '<div class="mk sp'+(isMin?' min':'')+'">'+(isMin?'':CROSS)+'</div>',spanishPopup(s),s.name);
   });
-  map.on('zoomend',applySize);
+  map.on('zoomend',()=>{applySize();separateOverlaps()});
   const pts=S.map(s=>[s.lat,s.lon]);
   addView('All Spanish churches',pts,9);
   const sub=(f)=>S.filter(f).map(s=>[s.lat,s.lon]);
   addView('Bay Area & Napa',sub(s=>s.lat>37.5&&s.lat<38.5&&s.lon<-121.9),11);
   addView('Central Valley',sub(s=>s.lon>-122&&s.lat<38.2),9);
-  applySize();fit(pts);
+  applySize();fit(pts);separateOverlaps();
 }
 
-(function(){const hs=decodeURIComponent(location.hash||'');const om=hs.match(/#open=(.+)$/);
-if(om){const m=markers.find(x=>x._o.name===om[1]);if(m){map.setView(m.getLatLng(),11);setTimeout(()=>m.openPopup(),50)}}
+(function(){const hs=decodeURIComponent(location.hash||'');
+const at=hs.match(/#at=([-\d.]+),([-\d.]+),(\d+)/);
+if(at){map.setView([+at[1],+at[2]], +at[3], {animate:false}); separateOverlaps(); if(typeof drawLinks==='function') drawLinks();}
+const om=hs.match(/#open=(.+)$/);
+if(om){const m=markers.find(x=>x._o.name===om[1]);if(m){map.setView(m._trueLatLng||m.getLatLng(),13,{animate:false});separateOverlaps();if(typeof drawLinks==='function') drawLinks();setTimeout(()=>m.openPopup(),50)}}
 const h=hs.indexOf('#view=')===0?hs.replace('#view=',''):'';if(h){[...document.querySelectorAll('#views button')].forEach(b=>{if(b.textContent===h)b.click()})}})();
 </script></body></html>
