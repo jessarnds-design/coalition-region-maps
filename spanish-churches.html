@@ -720,6 +720,22 @@ a.dir:hover,a.dir:focus-visible{opacity:.88;outline:none}
 .leaflet-popup-tip{background:#fff}
 .leaflet-fade-anim .leaflet-popup,.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}
 
+
+/* concentric combined marker for a shared site */
+.stack{position:absolute;transform:translate(-50%,-50%);width:calc(var(--s)*2.15);height:calc(var(--s)*2.15);pointer-events:none}
+.stack.n3,.stack.n4{width:calc(var(--s)*2.55);height:calc(var(--s)*2.55)}
+.stack .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.stack .ring.church{background:var(--green)}
+.stack .ring.sender{background:var(--green);box-shadow:0 0 0 2.5px var(--gold),0 1px 4px rgba(0,0,0,.45)}
+.stack .ring.plant{background:var(--gold);border-color:var(--green)}
+.stack .ring.sp{background:var(--spanish)}
+.stack .ring.sp.min{background:#fff;border:3px solid var(--spanish);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.stack .ring.sem{background:var(--sem)}
+.stack-pop{min-width:220px}
+.stack-head{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#6b756f;margin:0 0 8px}
+.stack-hr{border:none;border-top:1px solid #e4ddd0;margin:12px 0}
+.legend-stack{position:relative;transform:none;width:22px;height:22px;display:block;flex:none}
+.leaflet-popup-content{max-height:min(70vh,440px);overflow:auto}
 @media(max-width:520px){
   .chip{font-size:12px;padding:6px 10px}.chip b{font-size:14px}
   .panel{font-size:12px;max-width:215px;bottom:20px}
@@ -766,7 +782,7 @@ function addMarker(o,html,popup,tip,group){
   const m=L.marker([o.lat,o.lon],{icon:icon(html),title:o.name,riseOnHover:true,zIndexOffset:o.z||0});
   m.bindPopup(popup,{maxWidth:300,autoPanPadding:[24,70]});
   m.bindTooltip(esc(tip||o.name),{direction:'top',offset:[0,-12],className:'nm'});
-  m.addTo(group||map); m._o=o; m._trueLatLng=L.latLng(o.lat,o.lon); markers.push(m); return m;
+  m._home=group||map; m.addTo(m._home); m._o=o; m._trueLatLng=L.latLng(o.lat,o.lon); markers.push(m); return m;
 }
 const link=(u,t)=>u?'<div style="margin-top:6px"><a href="'+esc(safeUrl(u))+'" target="_blank" rel="noopener">'+esc(t||'Church website')+' &rarr;</a></div>':'';
 const pastorLine=p=>'<b>'+(/,|&| and |;/.test(p||'')?'Pastors: ':'Pastor: ')+'</b>'+(p?esc(p):'not listed');
@@ -802,7 +818,7 @@ function plantPopup(p,l){
   return '<div class="pop"><h3>'+esc(p.name)+'</h3><span class="tag pl">Church plant</span><br>'+cityLine(p)+(p.stage?'<span class="sub"> · '+esc(p.stage)+'</span>':'')+'<br>'+pastorLine(p.pastor)+rel+link(p.website)+dirs(p)+'</div>';
 }
 function spanishPopup(s){
-  const isMin=s.kind==='ministry';
+  const isMin=s.spanishKind==='ministry'||s.kind==='ministry';
   return '<div class="pop"><h3>'+esc(s.name)+'</h3>'+(isMin?'<span class="tag mn">Spanish ministry</span>':'<span class="tag es">Iglesia en español</span>')+'<br>'+cityLine(s)+(isMin&&s.host?'<span class="sub"> · at '+esc(s.host)+'</span>':'')+'<br>'+
     pastorLine(s.pastor)+(s.service?'<div class="rel"><b>Spanish service:</b> '+esc(s.service)+'</div>':'')+link(s.website)+dirs(s)+'</div>';
 }
@@ -811,48 +827,106 @@ function seminaryPopup(u){
     (u.address?'<div class="sub">'+esc(u.address)+'</div>':'')+(u.note?'<div class="rel">'+esc(u.note)+'</div>':'')+link(u.website,'Website')+dirs(u)+'</div>';
 }
 
-/* Keep co-located markers visible at every zoom: reset to true coordinates, then
-   spread any set whose icons would overlap (pixel distance) into a deterministic ring.
-   Popups and directions still use the true lat/lng. Sending arrows use the visible positions. */
-const legs=L.layerGroup().addTo(map);
-function separateOverlaps(){
+/* Shared sites (within 350 m) become one concentric-ring marker. Click opens one
+   popup listing every church. Sending arrows attach to the combined position.
+   Turning a layer off drops that ring; a Spanish fallback pin is hidden when it
+   shares a site with another still-visible church, so Napa is Grace alone. */
+let focus=null;
+function applyHighlight(){}
+const stackLayer=L.layerGroup().addTo(map);
+const stackMarkers=[];
+const MAX_SITE_M=350;
+function ringClass(o){
+  if(o.kind==='seminary') return 'sem';
+  if(o.kind==='spanish') return (o.spanishKind==='ministry')?'sp min':'sp';
+  if(o.kind==='plant') return 'plant';
+  if(o.sends&&o.sends.length) return 'church sender';
+  return 'church';
+}
+function stackHtml(members){
+  const n=members.length;
+  const sizes=n===2?[100,58]:n===3?[100,70,42]:Array.from({length:n},(_,i)=>100-i*(52/Math.max(n-1,1)));
+  const rings=members.map((o,i)=>'<span class="ring '+ringClass(o)+'" style="width:'+sizes[i]+'%;height:'+sizes[i]+'%"></span>').join('');
+  return '<div class="stack n'+n+'" aria-hidden="true">'+rings+'</div>';
+}
+function stackPopupFrom(group){
+  const parts=group.map(m=>{
+    const c=(m.getPopup()&&m.getPopup().getContent())||'';
+    return c.replace('class="pop"','class="pop pop-part"');
+  });
+  return '<div class="pop stack-pop"><div class="stack-head">'+group.length+' at this location</div>'+parts.join('<hr class="stack-hr">')+'</div>';
+}
+function isLayerOn(home){ return home===map||map.hasLayer(home); }
+function restoreIndividuals(){
+  stackLayer.clearLayers();
+  stackMarkers.length=0;
+  markers.forEach(m=>{
+    if(m._trueLatLng) m.setLatLng(m._trueLatLng);
+    if(m._hiddenByStack&&m._home){
+      if(isLayerOn(m._home)){
+        if(!m._home.hasLayer(m)) m.addTo(m._home);
+        m._hiddenByStack=false;
+      }
+      // keep the flag if the home layer is off so a later toggle can restore it
+    }
+  });
+}
+function combineOverlaps(){
+  try{
+  restoreIndividuals();
+  const visible=markers.filter(m=>m._map);
+  const fallbacks=visible.filter(m=>m._fallback);
+  const others=visible.filter(m=>!m._fallback);
+  fallbacks.forEach(m=>{
+    const ll=m._trueLatLng||m.getLatLng();
+    if(others.some(o=>map.distance(ll,o._trueLatLng||o.getLatLng())<MAX_SITE_M)){
+      m.remove(); m._hiddenByStack=true;
+    }
+  });
   const active=markers.filter(m=>m._map);
-  active.forEach(m=>{ if(m._trueLatLng) m.setLatLng(m._trueLatLng); });
-  legs.clearLayers();
   const n=active.length; if(n<2) return;
-  const s=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'))||18;
-  const thresh=Math.max(36, s*1.8);
-  const MAX_M=350; // only spread pins that share a site, not churches that merely overlap at world zoom
-  const pts=active.map(m=>({m, ll:m._trueLatLng||m.getLatLng(), p:map.latLngToLayerPoint(m._trueLatLng||m.getLatLng())}));
-  const parent=pts.map((_,i)=>i);
+  const parent=active.map((_,i)=>i);
   const find=i=>parent[i]===i?i:(parent[i]=find(parent[i]));
   for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
-    if(pts[i].p.distanceTo(pts[j].p)<thresh && map.distance(pts[i].ll, pts[j].ll)<MAX_M){
-      const a=find(i),b=find(j); if(a!==b) parent[a]=b;
-    }
+    const a=active[i]._trueLatLng||active[i].getLatLng();
+    const b=active[j]._trueLatLng||active[j].getLatLng();
+    if(map.distance(a,b)<MAX_SITE_M){const x=find(i),y=find(j); if(x!==y) parent[x]=y;}
   }
-  const groups={}; pts.forEach((x,i)=>(groups[find(i)]=groups[find(i)]||[]).push(x));
+  const groups={}; active.forEach((m,i)=>(groups[find(i)]=groups[find(i)]||[]).push(m));
   const kindOrder={church:0,plant:1,spanish:2,seminary:3};
   Object.values(groups).forEach(g=>{
     if(g.length<2) return;
-    g.sort((a,b)=>((kindOrder[a.m._o.kind]||0)-(kindOrder[b.m._o.kind]||0))||String(a.m._o.name).localeCompare(b.m._o.name));
-    const cx=g.reduce((v,x)=>v+x.p.x,0)/g.length, cy=g.reduce((v,x)=>v+x.p.y,0)/g.length;
-    const R=Math.max(28, 18+g.length*6);
-    const start=-Math.PI/2;
-    const center=map.layerPointToLatLng(L.point(cx,cy));
-    g.forEach((x,i)=>{
-      const ang=start+i*2*Math.PI/g.length;
-      const ll=map.layerPointToLatLng(L.point(cx+Math.cos(ang)*R, cy+Math.sin(ang)*R));
-      x.m.setLatLng(ll);
-      L.polyline([center, ll],{color:'#173027',weight:1.4,opacity:.55,interactive:false,className:'lk'}).addTo(legs);
+    g.sort((a,b)=>((kindOrder[a._o.kind]||0)-(kindOrder[b._o.kind]||0))||String(a._o.name).localeCompare(b._o.name));
+    const members=g.map(m=>m._o);
+    const clat=members.reduce((s,o)=>s+o.lat,0)/members.length;
+    const clon=members.reduce((s,o)=>s+o.lon,0)/members.length;
+    const tip=members.map(o=>o.name).join(' · ');
+    const sm=L.marker([clat,clon],{icon:L.divIcon({className:'',html:stackHtml(members),iconSize:[0,0],iconAnchor:[0,0],popupAnchor:[0,-20]}),title:tip,riseOnHover:true,zIndexOffset:600});
+    sm.bindPopup(stackPopupFrom(g),{maxWidth:320,autoPanPadding:[24,70]});
+    sm.bindTooltip(esc(tip),{direction:'top',offset:[0,-16],className:'nm'});
+    sm._members=members; sm._trueLatLng=L.latLng(clat,clon);
+    sm.on('popupopen',()=>{focus=new Set(members.map(o=>o.id||(o.name+'|'+o.city))); if(typeof applyHighlight==='function') applyHighlight();});
+    sm.on('popupclose',()=>{focus=null; if(typeof applyHighlight==='function') applyHighlight();});
+    sm.addTo(stackLayer); stackMarkers.push(sm);
+    g.forEach(m=>{
+      if(m._home&&m._home.hasLayer(m)) m._home.removeLayer(m);
+      else if(m._map) m.remove();
+      m._hiddenByStack=true;
     });
   });
+  }catch(e){ console.error('combineOverlaps',e); window.__combineErr=String(e)+(e&&e.stack?('\n'+e.stack):''); }
+  window.__stackCount=stackMarkers.length;
 }
 function displayLL(name,city,fallback){
+  const st=stackMarkers.find(s=>s._map&&s._members&&s._members.some(o=>o.name===name&&o.city===city));
+  if(st) return [st.getLatLng().lat,st.getLatLng().lng];
   const m=markers.find(x=>x._map&&x._o&&x._o.name===name&&x._o.city===city);
   return m?[m.getLatLng().lat,m.getLatLng().lng]:fallback;
 }
-function refreshOverlaps(){ applySize(); separateOverlaps(); if(typeof drawLinks==='function') drawLinks(); }
+function findOpenTarget(name){
+  return stackMarkers.find(s=>s._members&&s._members.some(o=>o.name===name))||markers.find(x=>x._o&&x._o.name===name);
+}
+function refreshOverlaps(){ applySize(); combineOverlaps(); if(typeof drawLinks==='function') drawLinks(); }
 
 
 if(MODE==='plants'){
@@ -865,7 +939,8 @@ if(MODE==='plants'){
        '<div class="row"><span class="ico" style="width:26px"><svg width="26" height="14" viewBox="0 0 26 14"><path d="M1 11 Q12 -2 22 5" stroke="#fff" stroke-width="4" fill="none" opacity=".9"/><path d="M1 11 Q12 -2 22 5" stroke="#C27A0E" stroke-width="1.6" fill="none"/><path d="M24 6.2 L20 8 L20.6 3.6Z" fill="#C27A0E"/></svg></span>Arrow: sending church &rarr; plant</div>'+
        '<div class="row"><span class="ico"><span class="mk sp" style="position:static;transform:none;width:20px;height:20px">'+CROSS+'</span></span>Spanish-language church</div>'+
        '<div class="row"><span class="ico"><span class="mk sp min" style="position:static;transform:none;width:20px;height:20px"></span></span>Spanish ministry of a Coalition church</div>'+
-       '<div class="row"><span class="ico"><span class="mk sem" style="position:static;transform:none;width:18px;height:18px">'+BOOK+'</span></span>Seminary</div>');
+       '<div class="row"><span class="ico"><span class="mk sem" style="position:static;transform:none;width:18px;height:18px">'+BOOK+'</span></span>Seminary</div>'+
+       '<div class="row"><span class="ico"><span class="stack n2 legend-stack"><span class="ring church" style="width:100%;height:100%"></span><span class="ring sp" style="width:58%;height:58%"></span></span></span>Rings = multiple churches at one location</div>');
   upd.textContent='Updated '+DATA.updated+' · from the Coalition church map';
 
   const senderOf={}; K.forEach(l=>{(senderOf[l.from_name+'|'+l.from_city]=senderOf[l.from_name+'|'+l.from_city]||[]).push(l)});
@@ -883,7 +958,7 @@ if(MODE==='plants'){
     const pop=churchPopup(c,sent);
     const tip=c.name+' · '+c.city;
     const rec=Object.assign({z:sent.length?300:100,id:c.name+'|'+c.city,kind:'church',sends:sent.map(l=>l.to_name+'|'+l.to_city)},c);
-    if(standalone.has(c.name)) addMarker(rec,html,pop,tip,spFallback);
+    if(standalone.has(c.name)) addMarker(rec,html,pop,tip,spFallback)._fallback=true;
     else addMarker(rec,html,pop,tip,churchLayer);
   });
   P.forEach(p=>{
@@ -893,8 +968,8 @@ if(MODE==='plants'){
   });
   S.forEach(s=>{
     const isMin=s.kind==='ministry';
-    addMarker(Object.assign({z:450,id:s.name+'|'+s.city,kind:'spanish'},s),
-      '<div class="mk sp'+(isMin?' min':'')+'">'+(isMin?'':CROSS)+'</div>',spanishPopup(s),s.name,spLayer);
+    const rec=Object.assign({},s,{z:450,id:s.name+'|'+s.city,kind:'spanish',spanishKind:s.kind});
+    addMarker(rec,'<div class="mk sp'+(isMin?' min':'')+'">'+(isMin?'':CROSS)+'</div>',spanishPopup(rec),s.name,spLayer);
   });
   U.forEach(u=>{
     addMarker(Object.assign({z:420,id:u.name+'|'+u.city,kind:'seminary'},u),
@@ -937,15 +1012,15 @@ if(MODE==='plants'){
     });
     applyHighlight();
   }
-  let focus=null;
-  function applyHighlight(){
+  applyHighlight=function(){
     drawn.forEach(d=>{
-      const on=!focus||d.l.from_name+'|'+d.l.from_city===focus||d.l.to_name+'|'+d.l.to_city===focus;
+      const fid=d.l.from_name+'|'+d.l.from_city,tid=d.l.to_name+'|'+d.l.to_city;
+      const on=!focus||focus.has(fid)||focus.has(tid);
       d.line.setStyle({opacity:on?.95:.18,weight:on&&focus?2.4:1.7});d.casing.setStyle({opacity:on?.8:.08,weight:on&&focus?5:4});
       const el=d.head._icon;if(el)el.style.opacity=on?1:.2;
     });
   }
-  markers.forEach(m=>{m.on('popupopen',()=>{focus=m._o.id;applyHighlight()});m.on('popupclose',()=>{focus=null;applyHighlight()})});
+  markers.forEach(m=>{m.on('popupopen',()=>{focus=new Set([m._o.id]);applyHighlight()});m.on('popupclose',()=>{focus=null;applyHighlight()})});
   addToggle('togArr','Show sending-church arrows',true,on=>on?map.addLayer(linkLayer):map.removeLayer(linkLayer));
   addToggle('togSp','Show Spanish churches',true,on=>{if(on){map.addLayer(spLayer);map.removeLayer(spFallback)}else{map.removeLayer(spLayer);map.addLayer(spFallback)} refreshOverlaps()});
   addToggle('togSem','Show seminaries',true,on=>{on?map.addLayer(semLayer):map.removeLayer(semLayer); refreshOverlaps()});
@@ -956,33 +1031,35 @@ if(MODE==='plants'){
   addView('Bay Area',[].concat(C,P,S,U).filter(c=>c.lat>36.9&&c.lat<38.5&&c.lon>-122.7&&c.lon<-121.5).map(c=>[c.lat,c.lon]),11);
   addView('Sacramento area',[].concat(C,P,S,U).filter(c=>c.lat>38.3&&c.lat<39.1&&c.lon>-121.7&&c.lon<-120.8).map(c=>[c.lat,c.lon]),11);
   addView('Plants & senders',P.map(p=>[p.lat,p.lon]).concat(K.map(l=>l.a)),9);
-  applySize();fit(allPts);separateOverlaps();drawLinks();
+  applySize();fit(allPts);combineOverlaps();drawLinks();
 }else{
   const S=DATA.spanish;
   const n1=S.filter(s=>s.kind==='church').length,n2=S.length-n1;
   document.getElementById('t').textContent='Spanish-Language Coalition Churches';
   document.getElementById('s').textContent=n1+' Spanish-language churches · '+n2+' Spanish ministries of English-language churches';
   rows('<div class="row"><span class="ico"><span class="mk sp" style="position:static;transform:none;width:20px;height:20px">'+CROSS+'</span></span>Spanish-language church</div>'+
-       '<div class="row"><span class="ico"><span class="mk sp min" style="position:static;transform:none;width:20px;height:20px"></span></span>Spanish ministry of a Coalition church</div>');
+       '<div class="row"><span class="ico"><span class="mk sp min" style="position:static;transform:none;width:20px;height:20px"></span></span>Spanish ministry of a Coalition church</div>'+
+       '<div class="row"><span class="ico"><span class="stack n2 legend-stack"><span class="ring sp" style="width:100%;height:100%"></span><span class="ring sp min" style="width:58%;height:58%"></span></span></span>Rings = multiple churches at one location</div>');
   upd.textContent='Updated '+DATA.updated+' · from the Coalition church map';
   S.forEach(s=>{
     const isMin=s.kind==='ministry';
     addMarker(Object.assign({z:200},s),
       '<div class="mk sp'+(isMin?' min':'')+'">'+(isMin?'':CROSS)+'</div>',spanishPopup(s),s.name);
   });
-  map.on('zoomend',()=>{applySize();separateOverlaps()});
+  map.on('zoomend',refreshOverlaps);
   const pts=S.map(s=>[s.lat,s.lon]);
   addView('All Spanish churches',pts,9);
   const sub=(f)=>S.filter(f).map(s=>[s.lat,s.lon]);
   addView('Bay Area & Napa',sub(s=>s.lat>37.5&&s.lat<38.5&&s.lon<-121.9),11);
   addView('Central Valley',sub(s=>s.lon>-122&&s.lat<38.2),9);
-  applySize();fit(pts);separateOverlaps();
+  applySize();fit(pts);combineOverlaps();
 }
 
 (function(){const hs=decodeURIComponent(location.hash||'');
 const at=hs.match(/#at=([-\d.]+),([-\d.]+),(\d+)/);
-if(at){map.setView([+at[1],+at[2]], +at[3], {animate:false}); separateOverlaps(); if(typeof drawLinks==='function') drawLinks();}
+if(at){map.setView([+at[1],+at[2]], +at[3], {animate:false}); refreshOverlaps();}
 const om=hs.match(/#open=(.+)$/);
-if(om){const m=markers.find(x=>x._o.name===om[1]);if(m){map.setView(m._trueLatLng||m.getLatLng(),13,{animate:false});separateOverlaps();if(typeof drawLinks==='function') drawLinks();setTimeout(()=>m.openPopup(),50)}}
+if(om){const openName=om[1]; function openTarget(){ refreshOverlaps(); const m2=findOpenTarget(openName); if(m2) m2.openPopup(); }
+refreshOverlaps(); const m=findOpenTarget(openName); if(m){ map.setView(m._trueLatLng||m.getLatLng(),13,{animate:false}); setTimeout(openTarget,300);} }
 const h=hs.indexOf('#view=')===0?hs.replace('#view=',''):'';if(h){[...document.querySelectorAll('#views button')].forEach(b=>{if(b.textContent===h)b.click()})}})();
 </script></body></html>
