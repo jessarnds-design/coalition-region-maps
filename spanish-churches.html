@@ -666,14 +666,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
 	}
 </style>
 <style>
-:root{--green:#173027;--gold:#E7B65E;--gold-d:#B07D1A;--arrow:#C27A0E;--cream:#F6EFE0;--spanish:#B5472C;--s:18px}
+:root{--green:#173027;--gold:#E7B65E;--gold-d:#B07D1A;--arrow:#C27A0E;--cream:#F6EFE0;--spanish:#B5472C;--sem:#2C4A5E;--s:18px}
 html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--green);-webkit-text-size-adjust:100%}
 #map{position:absolute;inset:0;background:#e8ece6}
 .leaflet-tile-pane{filter:grayscale(.5) saturate(.8) contrast(.9) brightness(1.06) sepia(.07)}
 .chip{position:absolute;z-index:800;left:10px;top:10px;background:rgba(23,48,39,.94);color:var(--cream);padding:8px 13px;border-radius:10px;
   font-size:13px;line-height:1.3;max-width:calc(100% - 84px);box-shadow:0 2px 10px rgba(0,0,0,.28);pointer-events:none}
 .chip b{display:block;font-size:16px;color:var(--gold);letter-spacing:.1px}
-.panel{position:absolute;z-index:800;left:10px;bottom:22px;background:rgba(255,255,255,.96);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.28);font-size:13px;line-height:1.3;max-width:250px}
+.panel{position:absolute;z-index:800;left:10px;bottom:22px;background:rgba(255,255,255,.96);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.28);font-size:13px;line-height:1.3;max-width:260px}
 .panel h4{margin:0;padding:8px 11px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;user-select:none}
 .panel .body{padding:0 11px 9px}
 .panel.closed .body{display:none}
@@ -683,7 +683,8 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 .views{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
 .views button{font:inherit;font-size:12px;border:1px solid #cfd6d0;background:#fff;color:var(--green);padding:3px 9px;border-radius:14px;cursor:pointer}
 .views button:hover,.views button:focus-visible{background:var(--green);color:#fff;outline:none}
-.tog{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;cursor:pointer}
+.tog{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:12px;cursor:pointer}
+.tog input{margin:0;flex:none}
 /* markers */
 .mk{position:absolute;transform:translate(-50%,-50%);width:var(--s);height:var(--s);border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
 .mk svg{width:58%;height:58%;display:block}
@@ -693,22 +694,32 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 .plant svg{width:64%;height:64%}
 .sp{background:var(--spanish);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55);width:calc(var(--s)*1.2);height:calc(var(--s)*1.2)}
 .sp.min{background:#fff;border:3px solid var(--spanish)}
+.sem{width:calc(var(--s)*1.2);height:calc(var(--s)*1.2);border-radius:3px;background:var(--sem);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55)}
+.sem svg{width:64%;height:64%}
 .leaflet-marker-icon:focus-visible .mk{outline:3px solid #2b6cb0;outline-offset:2px}
 .leaflet-marker-icon.dim{opacity:.35}
 .lk{transition:opacity .2s}
 .arrowhead{position:absolute;width:0;height:0}
-.arrowhead svg{position:absolute;left:-9px;top:-9px;width:18px;height:18px;overflow:visible;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
+.arrowhead svg{position:absolute;left:-7px;top:-7px;width:14px;height:14px;overflow:visible;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
 @media (prefers-reduced-motion:no-preference){.flow{animation:flow 1.6s linear infinite}@keyframes flow{to{stroke-dashoffset:-20}}}
 .leaflet-tooltip.nm{font-weight:600;color:var(--green);border:none;box-shadow:0 1px 5px rgba(0,0,0,.35);padding:3px 8px}
 .pop{min-width:190px;font-size:14px;line-height:1.4}
 .pop h3{margin:0 0 3px;font-size:15.5px;color:var(--green)}
 .pop .sub{color:#555}
 .pop .tag{display:inline-block;margin:0 4px 5px 0;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700}
-.tag.pl{background:var(--gold);color:var(--green)}.tag.sd{background:var(--green);color:var(--gold)}.tag.es{background:var(--spanish);color:#fff}.tag.mn{background:#fff;color:var(--spanish);border:1.5px solid var(--spanish)}
+.tag.pl{background:var(--gold);color:var(--green)}.tag.sd{background:var(--green);color:var(--gold)}.tag.es{background:var(--spanish);color:#fff}.tag.mn{background:#fff;color:var(--spanish);border:1.5px solid var(--spanish)}.tag.sm{background:var(--sem);color:#fff}
 .pop a{color:#0b5d8a;font-weight:600}
 .pop .rel{margin:4px 0;padding:5px 8px;background:#faf3e2;border-left:3px solid var(--gold-d);border-radius:3px;font-size:13px}
+.dirs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.dir{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:700;text-decoration:none;line-height:1.2;flex:1;min-width:108px;text-align:center;box-sizing:border-box}
+a.dir.g{background:var(--green);color:var(--cream)}
+a.dir.ap{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+a.dir:hover,a.dir:focus-visible{opacity:.88;outline:none}
 .leaflet-popup-content{margin:11px 13px}
-.leaflet-popup-content-wrapper{border-radius:10px}
+.leaflet-popup-content-wrapper{background:#fff;border-radius:10px}
+.leaflet-popup-tip{background:#fff}
+.leaflet-fade-anim .leaflet-popup,.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}
+
 @media(max-width:520px){
   .chip{font-size:12px;padding:6px 10px}.chip b{font-size:14px}
   .panel{font-size:12px;max-width:215px;bottom:20px}
@@ -721,7 +732,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Ro
 <div class="panel" id="lg"><h4 id="lgh"><span>Legend &amp; views</span><span id="car">▾</span></h4><div class="body">
  <div id="legrows"></div>
  <div class="views" id="views"></div>
- <label class="tog" id="togwrap" style="display:none"><input type="checkbox" id="tog" checked> Show sending-church arrows</label>
+ <div id="togs"></div>
  <div class="foot" id="ft"></div>
 </div></div>
 <script>/* @preserve
@@ -736,6 +747,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
 const CROSS='<svg viewBox="0 0 12 12"><path d="M5 0h2v4h4v2H7v6H5V6H1V4h4z" fill="#fff"/></svg>';
 const SPROUT='<svg viewBox="0 0 24 24"><path d="M12 22V11" stroke="#173027" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M12 12C12 7 8.5 4.5 3.5 4.5 3.5 9.5 7 12 12 12Z" fill="#173027"/><path d="M12 14.5C12 10.5 15 8 20.5 8 20.5 12.5 17.5 14.5 12 14.5Z" fill="#173027"/></svg>';
+const BOOK='<svg viewBox="0 0 24 24"><path d="M4 5.2C4 4.5 4.7 4 5.6 4H12v16H5.6C4.7 20 4 19.5 4 18.8V5.2Z" fill="#fff" opacity=".95"/><path d="M20 5.2C20 4.5 19.3 4 18.4 4H12v16h6.4c.9 0 1.6-.5 1.6-1.2V5.2Z" fill="#fff" opacity=".7"/><path d="M12 4v16" stroke="#2C4A5E" stroke-width="1.4" fill="none"/></svg>';
 const lg=document.getElementById('lg'),car=document.getElementById('car');
 const setCar=()=>car.textContent=lg.classList.contains('closed')?'▸':'▾';
 if(window.innerWidth<520||window.innerHeight<520) lg.classList.add('closed'); setCar();
@@ -752,47 +764,100 @@ const icon=(html)=>L.divIcon({className:'',html:html,iconSize:[0,0],iconAnchor:[
 const markers=[];
 function addMarker(o,html,popup,tip,group){
   const m=L.marker([o.lat,o.lon],{icon:icon(html),title:o.name,riseOnHover:true,zIndexOffset:o.z||0});
-  m.bindPopup(popup,{maxWidth:280,autoPanPadding:[24,70]});
+  m.bindPopup(popup,{maxWidth:300,autoPanPadding:[24,70]});
   m.bindTooltip(esc(tip||o.name),{direction:'top',offset:[0,-12],className:'nm'});
-  m.addTo(map); m._o=o; markers.push(m); return m;
+  m.addTo(group||map); m._o=o; markers.push(m); return m;
 }
 const link=(u,t)=>u?'<div style="margin-top:6px"><a href="'+esc(safeUrl(u))+'" target="_blank" rel="noopener">'+esc(t||'Church website')+' &rarr;</a></div>':'';
 const pastorLine=p=>'<b>'+(/,|&| and |;/.test(p||'')?'Pastors: ':'Pastor: ')+'</b>'+(p?esc(p):'not listed');
+function dirs(o){
+  const dest=o.lat+','+o.lon, q=encodeURIComponent((o.name||'')+(o.city?(', '+o.city+(o.state? ', '+o.state:', CA')):''));
+  const g='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest);
+  const a='https://maps.apple.com/?daddr='+encodeURIComponent(dest)+'&q='+q;
+  return '<div class="dirs"><a class="dir g" href="'+g+'" target="_blank" rel="noopener">Google Maps</a><a class="dir ap" href="'+a+'" target="_blank" rel="noopener">Apple Maps</a></div>';
+}
+function cityLine(o){
+  const st=o.state||'CA';
+  return '<span class="sub">'+esc(o.city||'')+(o.city?', '+st:'')+'</span>';
+}
 const views=[];
-function addView(label,pts,maxZoom){const b=document.createElement('button');b.textContent=label;b.onclick=()=>map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[24,70],paddingBottomRight:[24,40],maxZoom:maxZoom||12});document.getElementById('views').appendChild(b)}
+function addView(label,pts,maxZoom){if(!pts||!pts.length)return;const b=document.createElement('button');b.textContent=label;b.onclick=()=>map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[24,70],paddingBottomRight:[24,40],maxZoom:maxZoom||12});document.getElementById('views').appendChild(b)}
 const rows=h=>document.getElementById('legrows').insertAdjacentHTML('beforeend',h);
+function addToggle(id,label,checked,on){
+  const el=document.createElement('label');el.className='tog';
+  el.innerHTML='<input type="checkbox" id="'+id+'"'+(checked?' checked':'')+'> '+label;
+  document.getElementById('togs').appendChild(el);
+  el.querySelector('input').onchange=e=>on(e.target.checked);
+}
 const fit=(pts)=>map.fitBounds(L.latLngBounds(pts),{paddingTopLeft:[window.innerWidth>=700?30:12,64],paddingBottomRight:[48,window.innerWidth>=700?30:70],maxZoom:10});
 const upd=document.getElementById('ft');
 
+function churchPopup(c,sent){
+  const tags=(sent&&sent.length?'<span class="tag sd">Sending church</span>':'')+(c.spanish==='standalone'?'<span class="tag es">Iglesia en español</span>':c.spanish?'<span class="tag es">Spanish ministry</span>':'');
+  const rel=sent&&sent.length?'<div class="rel"><b>Sent:</b> '+sent.map(l=>esc(l.to_name)+' ('+esc(l.to_city)+')').join(', ')+'</div>':'';
+  return '<div class="pop"><h3>'+esc(c.name)+'</h3>'+tags+'<br>'+cityLine(c)+'<br>'+pastorLine(c.pastor)+rel+(c.note?'<div class="sub" style="font-size:12px">'+esc(c.note)+'</div>':'')+link(c.website)+dirs(c)+'</div>';
+}
+function plantPopup(p,l){
+  const rel=l?'<div class="rel"><b>Sent by:</b> '+esc(l.from_name)+' ('+esc(l.from_city)+')</div>':'<div class="rel"><b>Sending church:</b> not stated</div>';
+  return '<div class="pop"><h3>'+esc(p.name)+'</h3><span class="tag pl">Church plant</span><br>'+cityLine(p)+(p.stage?'<span class="sub"> · '+esc(p.stage)+'</span>':'')+'<br>'+pastorLine(p.pastor)+rel+link(p.website)+dirs(p)+'</div>';
+}
+function spanishPopup(s){
+  const isMin=s.kind==='ministry';
+  return '<div class="pop"><h3>'+esc(s.name)+'</h3>'+(isMin?'<span class="tag mn">Spanish ministry</span>':'<span class="tag es">Iglesia en español</span>')+'<br>'+cityLine(s)+(isMin&&s.host?'<span class="sub"> · at '+esc(s.host)+'</span>':'')+'<br>'+
+    pastorLine(s.pastor)+(s.service?'<div class="rel"><b>Spanish service:</b> '+esc(s.service)+'</div>':'')+link(s.website)+dirs(s)+'</div>';
+}
+function seminaryPopup(u){
+  return '<div class="pop"><h3>'+esc(u.name)+'</h3><span class="tag sm">Seminary</span><br>'+cityLine(u)+(u.host?'<span class="sub"> · at '+esc(u.host)+'</span>':'')+'<br>'+
+    (u.address?'<div class="sub">'+esc(u.address)+'</div>':'')+(u.note?'<div class="rel">'+esc(u.note)+'</div>':'')+link(u.website,'Website')+dirs(u)+'</div>';
+}
+
 if(MODE==='plants'){
-  const C=DATA.churches,P=DATA.plants,K=DATA.links;
+  const C=DATA.churches,P=DATA.plants,K=DATA.links,S=DATA.spanish||[],U=DATA.seminaries||[];
   document.getElementById('t').textContent='Coalition Churches & Church Plants';
-  document.getElementById('s').textContent=C.length+' churches · '+P.length+' church plants · '+K.length+' sending links';
+  document.getElementById('s').textContent=C.length+' churches · '+P.length+' plants · '+S.length+' Spanish · '+U.length+' seminaries';
   rows('<div class="row"><span class="ico"><span class="mk church" style="position:static;transform:none;width:18px;height:18px">'+CROSS+'</span></span>Coalition church</div>'+
        '<div class="row"><span class="ico"><span class="mk church sender" style="position:static;transform:none;width:18px;height:18px">'+CROSS+'</span></span>Sending church</div>'+
        '<div class="row"><span class="ico"><span class="mk plant" style="position:static;transform:none;width:22px;height:22px">'+SPROUT+'</span></span>Church plant</div>'+
-       '<div class="row"><span class="ico" style="width:26px"><svg width="26" height="14" viewBox="0 0 26 14"><path d="M1 11 Q12 -2 22 5" stroke="#fff" stroke-width="5" fill="none" opacity=".9"/><path d="M1 11 Q12 -2 22 5" stroke="#C27A0E" stroke-width="2.4" fill="none"/><path d="M25 6.5 L19 9 L20 2.5Z" fill="#C27A0E"/></svg></span>Arrow: sending church &rarr; plant</div>');
-  document.getElementById('togwrap').style.display='flex';
+       '<div class="row"><span class="ico" style="width:26px"><svg width="26" height="14" viewBox="0 0 26 14"><path d="M1 11 Q12 -2 22 5" stroke="#fff" stroke-width="4" fill="none" opacity=".9"/><path d="M1 11 Q12 -2 22 5" stroke="#C27A0E" stroke-width="1.6" fill="none"/><path d="M24 6.2 L20 8 L20.6 3.6Z" fill="#C27A0E"/></svg></span>Arrow: sending church &rarr; plant</div>'+
+       '<div class="row"><span class="ico"><span class="mk sp" style="position:static;transform:none;width:20px;height:20px">'+CROSS+'</span></span>Spanish-language church</div>'+
+       '<div class="row"><span class="ico"><span class="mk sp min" style="position:static;transform:none;width:20px;height:20px"></span></span>Spanish ministry of a Coalition church</div>'+
+       '<div class="row"><span class="ico"><span class="mk sem" style="position:static;transform:none;width:18px;height:18px">'+BOOK+'</span></span>Seminary</div>');
   upd.textContent='Updated '+DATA.updated+' · from the Coalition church map';
-  // churches
+
   const senderOf={}; K.forEach(l=>{(senderOf[l.from_name+'|'+l.from_city]=senderOf[l.from_name+'|'+l.from_city]||[]).push(l)});
   const recvOf={}; K.forEach(l=>{recvOf[l.to_name+'|'+l.to_city]=l});
+  const standalone=new Set(S.filter(s=>s.kind==='church').map(s=>s.name));
+  const churchLayer=L.layerGroup().addTo(map);
+  const plantLayer=L.layerGroup().addTo(map);
+  const spLayer=L.layerGroup().addTo(map);
+  const semLayer=L.layerGroup().addTo(map);
+  const spFallback=L.layerGroup();
+
   C.forEach(c=>{
     const sent=senderOf[c.name+'|'+c.city]||[];
-    const tags=(sent.length?'<span class="tag sd">Sending church</span>':'')+(c.spanish?'<span class="tag es">Spanish ministry</span>':'');
-    const rel=sent.length?'<div class="rel"><b>Sent:</b> '+sent.map(l=>esc(l.to_name)+' ('+esc(l.to_city)+')').join(', ')+'</div>':'';
-    addMarker(Object.assign({z:sent.length?300:100,id:c.name+'|'+c.city,kind:'church',sends:sent.map(l=>l.to_name+'|'+l.to_city)},c),
-      '<div class="mk church'+(sent.length?' sender':'')+'">'+CROSS+'</div>',
-      '<div class="pop"><h3>'+esc(c.name)+'</h3>'+tags+'<br><span class="sub">'+esc(c.city)+', '+(c.state||'CA')+'</span><br>'+pastorLine(c.pastor)+rel+(c.note?'<div class="sub" style="font-size:12px">'+esc(c.note)+'</div>':'')+link(c.website)+'</div>',c.name+' · '+c.city);
+    const html='<div class="mk church'+(sent.length?' sender':'')+'">'+CROSS+'</div>';
+    const pop=churchPopup(c,sent);
+    const tip=c.name+' · '+c.city;
+    const rec=Object.assign({z:sent.length?300:100,id:c.name+'|'+c.city,kind:'church',sends:sent.map(l=>l.to_name+'|'+l.to_city)},c);
+    if(standalone.has(c.name)) addMarker(rec,html,pop,tip,spFallback);
+    else addMarker(rec,html,pop,tip,churchLayer);
   });
   P.forEach(p=>{
     const l=recvOf[p.name+'|'+p.city];
-    const rel=l?'<div class="rel"><b>Sent by:</b> '+esc(l.from_name)+' ('+esc(l.from_city)+')</div>':'<div class="rel"><b>Sending church:</b> not stated</div>';
     addMarker(Object.assign({z:500,id:p.name+'|'+p.city,kind:'plant',sentBy:l?l.from_name+'|'+l.from_city:null},p),
-      '<div class="mk plant">'+SPROUT+'</div>',
-      '<div class="pop"><h3>'+esc(p.name)+'</h3><span class="tag pl">Church plant</span><br><span class="sub">'+esc(p.city)+', CA'+(p.stage?' · '+esc(p.stage):'')+'</span><br>'+pastorLine(p.pastor)+rel+link(p.website)+'</div>',p.name+' · '+p.city+' (plant)');
+      '<div class="mk plant">'+SPROUT+'</div>',plantPopup(p,l),p.name+' · '+p.city+' (plant)',plantLayer);
   });
-  // arrows
+  S.forEach(s=>{
+    const isMin=s.kind==='ministry';
+    addMarker(Object.assign({z:450,id:s.name+'|'+s.city,kind:'spanish'},s),
+      '<div class="mk sp'+(isMin?' min':'')+'">'+(isMin?'':CROSS)+'</div>',spanishPopup(s),s.name,spLayer);
+  });
+  U.forEach(u=>{
+    addMarker(Object.assign({z:420,id:u.name+'|'+u.city,kind:'seminary'},u),
+      '<div class="mk sem">'+BOOK+'</div>',seminaryPopup(u),u.name+' · seminary',semLayer);
+  });
+
+  // arrows (thinner than the first version)
   const linkLayer=L.layerGroup().addTo(map); let drawn=[];
   const BEND=.2;
   function curvePts(a,b,z){
@@ -802,7 +867,7 @@ if(MODE==='plants'){
     const pts=[];for(let i=0;i<=48;i++){const t=i/48,u=1-t;pts.push(L.point(u*u*pa.x+2*u*t*mx+t*t*pb.x,u*u*pa.y+2*u*t*my+t*t*pb.y))}
     return pts;
   }
-  function trim(pts,s,e){ // trim pixel distance from both ends
+  function trim(pts,s,e){
     const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
     const tot=cum[cum.length-1]; if(tot<=s+e+8){s=Math.min(s,tot*.2);e=Math.min(e,tot*.3)}
     return pts.filter((p,i)=>cum[i]>=s&&cum[i]<=tot-e);
@@ -816,13 +881,13 @@ if(MODE==='plants'){
       if(pts.length<2) return;
       const ll=pts.map(p=>map.unproject(p,z));
       const g=L.layerGroup();
-      const casing=L.polyline(ll,{color:'#fff',weight:6,opacity:.85,lineCap:'round',interactive:false,className:'lk'});
-      const line=L.polyline(ll,{color:'#C27A0E',weight:2.6,opacity:.95,lineCap:'round',className:'lk',interactive:true});
+      const casing=L.polyline(ll,{color:'#fff',weight:4,opacity:.8,lineCap:'round',interactive:false,className:'lk'});
+      const line=L.polyline(ll,{color:'#C27A0E',weight:1.7,opacity:.95,lineCap:'round',className:'lk',interactive:true});
       line.bindTooltip(esc(l.from_name)+' → '+esc(l.to_name)+(l.kind==='plant'?'':' ('+l.kind+')'),{sticky:true,className:'nm'});
       const e=pts[pts.length-1],p0=pts[pts.length-3]||pts[0];
       const ang=Math.atan2(e.y-p0.y,e.x-p0.x)*180/Math.PI;
       const head=L.marker(ll[ll.length-1],{interactive:false,keyboard:false,icon:L.divIcon({className:'lk',iconSize:[0,0],iconAnchor:[0,0],
-        html:'<div class="arrowhead" style="transform:rotate('+ang+'deg)"><svg viewBox="0 0 18 18"><path d="M16 9 L3 2.5 L6.5 9 L3 15.5Z" fill="#C27A0E" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></div>'})});
+        html:'<div class="arrowhead" style="transform:rotate('+ang+'deg)"><svg viewBox="0 0 14 14"><path d="M13 7 L2 2.2 L4.8 7 L2 11.8Z" fill="#C27A0E" stroke="#fff" stroke-width="1" stroke-linejoin="round"/></svg></div>'})});
       g.addLayer(casing).addLayer(line).addLayer(head);g.addTo(linkLayer);
       drawn.push({l:l,g:g,line:line,casing:casing,head:head});
     });
@@ -832,18 +897,20 @@ if(MODE==='plants'){
   function applyHighlight(){
     drawn.forEach(d=>{
       const on=!focus||d.l.from_name+'|'+d.l.from_city===focus||d.l.to_name+'|'+d.l.to_city===focus;
-      d.line.setStyle({opacity:on?.95:.18,weight:on&&focus?3.6:2.6});d.casing.setStyle({opacity:on?.85:.1});
+      d.line.setStyle({opacity:on?.95:.18,weight:on&&focus?2.4:1.7});d.casing.setStyle({opacity:on?.8:.08,weight:on&&focus?5:4});
       const el=d.head._icon;if(el)el.style.opacity=on?1:.2;
     });
   }
   markers.forEach(m=>{m.on('popupopen',()=>{focus=m._o.id;applyHighlight()});m.on('popupclose',()=>{focus=null;applyHighlight()})});
-  document.getElementById('tog').onchange=e=>{e.target.checked?map.addLayer(linkLayer):map.removeLayer(linkLayer)};
+  addToggle('togArr','Show sending-church arrows',true,on=>on?map.addLayer(linkLayer):map.removeLayer(linkLayer));
+  addToggle('togSp','Show Spanish churches',true,on=>{if(on){map.addLayer(spLayer);map.removeLayer(spFallback)}else{map.removeLayer(spLayer);map.addLayer(spFallback)}});
+  addToggle('togSem','Show seminaries',true,on=>on?map.addLayer(semLayer):map.removeLayer(semLayer));
   map.on('zoomend',()=>{applySize();drawLinks()});
-  const nor=C.concat(P).filter(c=>c.lat>35.5);
+  const nor=[].concat(C,P,S,U).filter(c=>c.lat>35.5);
   const allPts=nor.map(c=>[c.lat,c.lon]);
   addView('All Northern California',allPts,9);
-  addView('Bay Area',C.concat(P).filter(c=>c.lat>36.9&&c.lat<38.5&&c.lon>-122.7&&c.lon<-121.5).map(c=>[c.lat,c.lon]),11);
-  addView('Sacramento area',C.concat(P).filter(c=>c.lat>38.3&&c.lat<39.1&&c.lon>-121.7&&c.lon<-120.8).map(c=>[c.lat,c.lon]),11);
+  addView('Bay Area',[].concat(C,P,S,U).filter(c=>c.lat>36.9&&c.lat<38.5&&c.lon>-122.7&&c.lon<-121.5).map(c=>[c.lat,c.lon]),11);
+  addView('Sacramento area',[].concat(C,P,S,U).filter(c=>c.lat>38.3&&c.lat<39.1&&c.lon>-121.7&&c.lon<-120.8).map(c=>[c.lat,c.lon]),11);
   addView('Plants & senders',P.map(p=>[p.lat,p.lon]).concat(K.map(l=>l.a)),9);
   applySize();fit(allPts);drawLinks();
 }else{
@@ -857,9 +924,7 @@ if(MODE==='plants'){
   S.forEach(s=>{
     const isMin=s.kind==='ministry';
     addMarker(Object.assign({z:200},s),
-      '<div class="mk sp'+(isMin?' min':'')+'">'+(isMin?'':CROSS)+'</div>',
-      '<div class="pop"><h3>'+esc(s.name)+'</h3>'+(isMin?'<span class="tag mn">Spanish ministry</span>':'<span class="tag es">Iglesia en español</span>')+'<br><span class="sub">'+esc(s.city)+', CA'+(isMin&&s.host?' · at '+esc(s.host):'')+'</span><br>'+
-        pastorLine(s.pastor)+(s.service?'<div class="rel"><b>Spanish service:</b> '+esc(s.service)+'</div>':'')+link(s.website)+'</div>',s.name);
+      '<div class="mk sp'+(isMin?' min':'')+'">'+(isMin?'':CROSS)+'</div>',spanishPopup(s),s.name);
   });
   map.on('zoomend',applySize);
   const pts=S.map(s=>[s.lat,s.lon]);
