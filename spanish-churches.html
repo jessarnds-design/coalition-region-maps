@@ -751,7 +751,7 @@ a.dir:hover,a.dir:focus-visible{opacity:.88;outline:none}
 .flag-icon{background:none;border:none}
 .legend-flag{position:static;transform:none;width:16px;height:18px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 
-.leaflet-popup-content{max-height:min(78vh,620px);overflow:auto}
+.leaflet-popup-content{max-height:min(85vh,840px);overflow:auto}
 @media(max-width:520px){
   .chip{font-size:12px;padding:6px 10px}.chip b{font-size:14px}
   .panel{font-size:12px;max-width:215px;bottom:20px}
@@ -827,12 +827,13 @@ const upd=document.getElementById('ft');
 
 function churchPopup(c,sent){
   const tags=(sent&&sent.length?'<span class="tag sd">Sending church</span>':'')+(c.spanish==='standalone'?'<span class="tag es">Iglesia en español</span>':c.spanish?'<span class="tag es">Spanish ministry</span>':'');
+  const sentBy=c.sending?'<div class="rel"><b>Sent by:</b> '+esc(c.sending)+(c.sending_city?' ('+esc(c.sending_city)+')':'')+'</div>':'';
   const rel=sent&&sent.length?'<div class="rel"><b>Sent:</b> '+sent.map(l=>esc(l.to_name)+' ('+esc(l.to_city)+')').join(', ')+'</div>':'';
-  return '<div class="pop"><h3>'+esc(c.name)+'</h3>'+tags+'<br>'+cityLine(c)+'<br>'+(c.address?'<div class="sub">'+esc(c.address)+'</div>':'')+pastorLine(c.pastor)+rel+(c.note?'<div class="sub" style="font-size:12px">'+esc(c.note)+'</div>':'')+link(c.website)+dirs(c)+'</div>';
+  return '<div class="pop"><h3>'+esc(c.name)+'</h3>'+tags+'<br>'+cityLine(c)+'<br>'+(c.address?'<div class="sub">'+esc(c.address)+'</div>':'')+pastorLine(c.pastor)+sentBy+rel+(c.note?'<div class="sub" style="font-size:12px">'+esc(c.note)+'</div>':'')+link(c.website)+dirs(c)+'</div>';
 }
 function plantPopup(p,l){
   const rel=l?'<div class="rel"><b>Sent by:</b> '+esc(l.from_name)+' ('+esc(l.from_city)+')</div>':'<div class="rel"><b>Sending church:</b> not stated</div>';
-  return '<div class="pop"><h3>'+esc(p.name)+'</h3><span class="tag pl">Church plant</span><br>'+cityLine(p)+(p.stage?'<span class="sub"> · '+esc(p.stage)+'</span>':'')+'<br>'+pastorLine(p.pastor)+rel+link(p.website)+dirs(p)+'</div>';
+  return '<div class="pop"><h3>'+esc(p.name)+'</h3><span class="tag pl">Church plant</span><br>'+cityLine(p)+(p.stage?'<span class="sub"> · '+esc(p.stage)+'</span>':'')+'<br>'+(p.address?'<div class="sub">'+esc(p.address)+'</div>':'')+pastorLine(p.pastor)+rel+link(p.website)+dirs(p)+'</div>';
 }
 function spanishPopup(s){
   const isMin=s.spanishKind==='ministry'||s.kind==='ministry';
