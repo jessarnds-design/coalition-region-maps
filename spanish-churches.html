@@ -721,21 +721,31 @@ a.dir:hover,a.dir:focus-visible{opacity:.88;outline:none}
 .leaflet-fade-anim .leaflet-popup,.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}
 
 
-/* concentric combined marker for a shared site */
-.stack{position:absolute;transform:translate(-50%,-50%);width:calc(var(--s)*2.15);height:calc(var(--s)*2.15);pointer-events:none}
-.stack.n3,.stack.n4{width:calc(var(--s)*2.55);height:calc(var(--s)*2.55)}
-.stack .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
-.stack .ring.church{background:var(--green)}
-.stack .ring.sender{background:var(--green);box-shadow:0 0 0 2.5px var(--gold),0 1px 4px rgba(0,0,0,.45)}
-.stack .ring.plant{background:var(--gold);border-color:var(--green)}
-.stack .ring.sp{background:var(--spanish)}
-.stack .ring.sp.min{background:#fff;border:3px solid var(--spanish);box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.stack .ring.sem{background:var(--sem)}
+/* concentric combined marker: thin color strokes, one hit target over the whole stack */
+.stack-icon{background:none;border:none}
+.stack{position:relative;transform:none;width:100%;height:100%;pointer-events:none}
+.stack .ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;background:transparent;border:3px solid #fff;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.4)}
+.stack .ring.church{border-color:var(--green)}
+.stack .ring.sender{border-color:var(--green);box-shadow:0 0 0 1.5px #fff,0 0 0 3.5px var(--gold),0 1px 3px rgba(0,0,0,.4)}
+.stack .ring.plant{border-color:var(--gold)}
+.stack .ring.sp{border-color:var(--spanish)}
+.stack .ring.sp.min{border-color:var(--spanish);background:#fff}
+.stack .ring.sem{border-color:var(--sem)}
+.stack-hit{position:absolute;inset:0;border-radius:50%;pointer-events:auto;cursor:pointer;z-index:5;background:transparent;-webkit-tap-highlight-color:transparent}
 .stack-pop{min-width:220px}
 .stack-head{font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#6b756f;margin:0 0 8px}
 .stack-hr{border:none;border-top:1px solid #e4ddd0;margin:12px 0}
-.legend-stack{position:relative;transform:none;width:22px;height:22px;display:block;flex:none}
-.leaflet-popup-content{max-height:min(70vh,440px);overflow:auto}
+.stack-pop h3{display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;box-sizing:border-box;box-shadow:0 0 0 1px #fff}
+.dot.church,.dot.sender{background:var(--green)}
+.dot.sender{box-shadow:0 0 0 2px var(--gold)}
+.dot.plant{background:var(--gold);border:1.5px solid var(--green)}
+.dot.sp{background:var(--spanish)}
+.dot.sp.min{background:#fff;border:2px solid var(--spanish)}
+.dot.sem{background:var(--sem);border-radius:2px}
+.legend-stack{position:relative;transform:none;width:22px;height:22px;display:block;flex:none;pointer-events:none}
+.legend-stack .ring{border-width:2px;box-shadow:0 0 0 1px #fff}
+.leaflet-popup-content{max-height:min(78vh,620px);overflow:auto}
 @media(max-width:520px){
   .chip{font-size:12px;padding:6px 10px}.chip b{font-size:14px}
   .panel{font-size:12px;max-width:215px;bottom:20px}
@@ -843,18 +853,25 @@ function ringClass(o){
   if(o.sends&&o.sends.length) return 'church sender';
   return 'church';
 }
+function stackPx(n){
+  const s=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'))||18;
+  return Math.round(s*(n>=3?2.55:2.15));
+}
 function stackHtml(members){
   const n=members.length;
-  const sizes=n===2?[100,58]:n===3?[100,70,42]:Array.from({length:n},(_,i)=>100-i*(52/Math.max(n-1,1)));
+  const sizes=n===2?[100,68]:n===3?[100,72,44]:Array.from({length:n},(_,i)=>100-i*(56/Math.max(n-1,1)));
   const rings=members.map((o,i)=>'<span class="ring '+ringClass(o)+'" style="width:'+sizes[i]+'%;height:'+sizes[i]+'%"></span>').join('');
-  return '<div class="stack n'+n+'" aria-hidden="true">'+rings+'</div>';
+  return '<div class="stack n'+n+'">'+rings+'<span class="stack-hit"></span></div>';
 }
 function stackPopupFrom(group){
   const parts=group.map(m=>{
     const c=(m.getPopup()&&m.getPopup().getContent())||'';
-    return c.replace('class="pop"','class="pop pop-part"');
+    const cls=ringClass(m._o);
+    return c.replace('class="pop"','class="pop pop-part"').replace('<h3>','<h3><span class="dot '+cls+'" aria-hidden="true"></span>');
   });
-  return '<div class="pop stack-pop"><div class="stack-head">'+group.length+' at this location</div>'+parts.join('<hr class="stack-hr">')+'</div>';
+  const n=group.length;
+  const label=n+' ministr'+(n===1?'y':'ies')+' at this location';
+  return '<div class="pop stack-pop"><div class="stack-head">'+label+'</div>'+parts.join('<hr class="stack-hr">')+'</div>';
 }
 function isLayerOn(home){ return home===map||map.hasLayer(home); }
 function restoreIndividuals(){
@@ -880,7 +897,9 @@ function combineOverlaps(){
   fallbacks.forEach(m=>{
     const ll=m._trueLatLng||m.getLatLng();
     if(others.some(o=>map.distance(ll,o._trueLatLng||o.getLatLng())<MAX_SITE_M)){
-      m.remove(); m._hiddenByStack=true;
+      if(m._home&&m._home.hasLayer(m)) m._home.removeLayer(m);
+      else if(m._map) m.remove();
+      m._hiddenByStack=true;
     }
   });
   const active=markers.filter(m=>m._map);
@@ -901,7 +920,8 @@ function combineOverlaps(){
     const clat=members.reduce((s,o)=>s+o.lat,0)/members.length;
     const clon=members.reduce((s,o)=>s+o.lon,0)/members.length;
     const tip=members.map(o=>o.name).join(' · ');
-    const sm=L.marker([clat,clon],{icon:L.divIcon({className:'',html:stackHtml(members),iconSize:[0,0],iconAnchor:[0,0],popupAnchor:[0,-20]}),title:tip,riseOnHover:true,zIndexOffset:600});
+    const px=stackPx(members.length);
+    const sm=L.marker([clat,clon],{icon:L.divIcon({className:'stack-icon',html:stackHtml(members),iconSize:[px,px],iconAnchor:[px/2,px/2],popupAnchor:[0,-Math.round(px/2)]}),title:tip,riseOnHover:true,keyboard:true,interactive:true,zIndexOffset:600});
     sm.bindPopup(stackPopupFrom(g),{maxWidth:320,autoPanPadding:[24,70]});
     sm.bindTooltip(esc(tip),{direction:'top',offset:[0,-16],className:'nm'});
     sm._members=members; sm._trueLatLng=L.latLng(clat,clon);
